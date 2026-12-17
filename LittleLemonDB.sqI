@@ -1,0 +1,100 @@
+--.LittleLemonDB.sql
+CREATE DATABASE IF NOT EXISTS LittleLemonDB;
+CREATE TABLE Customers (
+  CustomerID INT PRIMARY KEY AUTO_INCREMENT,
+  FullName VARCHAR(100) NOT NULL,
+  Email VARCHAR(100) UNIQUE,
+  PhoneNumber VARCHAR(20)
+);
+
+CREATE TABLE Staff (
+  StaffID INT PRIMARY KEY AUTO_INCREMENT,
+  FullName VARCHAR(100) NOT NULL,
+  Role VARCHAR(50),
+  Salary DECIMAL(10,2)
+);
+
+CREATE TABLE MenuItems (
+  MenuItemID INT PRIMARY KEY AUTO_INCREMENT,
+  Name VARCHAR(100) NOT NULL,
+  Type VARCHAR(50),
+  Price DECIMAL(10,2) NOT NULL
+);
+
+CREATE TABLE Menu (
+  MenuID INT PRIMARY KEY AUTO_INCREMENT,
+  MenuItemID INT,
+  Cuisine VARCHAR(50),
+  FOREIGN KEY (MenuItemID) REFERENCES MenuItems(MenuItemID)
+);
+
+CREATE TABLE Bookings (
+  BookingID INT PRIMARY KEY AUTO_INCREMENT,
+  BookingDate DATE NOT NULL,
+  TableNumber INT NOT NULL,
+  CustomerID INT,
+  StaffID INT,
+  FOREIGN KEY (CustomerID) REFERENCES Customers(CustomerID),
+  FOREIGN KEY (StaffID) REFERENCES Staff(StaffID)
+);
+
+CREATE TABLE OrderDeliveryStatus (
+  DeliveryID INT PRIMARY KEY AUTO_INCREMENT,
+  DeliveryDate DATE,
+  Status VARCHAR(50)
+);
+
+CREATE TABLE Orders (
+  OrderID INT PRIMARY KEY AUTO_INCREMENT,
+  OrderDate DATE NOT NULL,
+  Quantity INT NOT NULL,
+  TotalCost DECIMAL(10,2) NOT NULL,
+  CustomerID INT,
+  MenuID INT,
+  DeliveryID INT,
+  StaffID INT,
+  FOREIGN KEY (CustomerID) REFERENCES Customers(CustomerID),
+  FOREIGN KEY (MenuID) REFERENCES Menu(MenuID),
+  FOREIGN KEY (DeliveryID) REFERENCES OrderDeliveryStatus(DeliveryID),
+  FOREIGN KEY (StaffID) REFERENCES Staff(StaffID)
+);
+
+DELIMITER //
+CREATE PROCEDURE GetMaxQuantity()
+BEGIN
+  SELECT MAX(Quantity) AS MaxQuantity FROM Orders;
+END //
+
+CREATE PROCEDURE ManageBooking(IN BookingDate DATE, IN TableNumber INT)
+BEGIN
+  DECLARE Booked INT;
+  SELECT COUNT(*) INTO Booked FROM Bookings
+  WHERE Bookings.BookingDate = BookingDate
+  AND Bookings.TableNumber = TableNumber;
+  IF Booked > 0 THEN
+    SELECT CONCAT('Table ', TableNumber, ' is already booked') AS BookingStatus;
+  ELSE
+    SELECT CONCAT('Table ', TableNumber, ' is available') AS BookingStatus;
+  END IF;
+END //
+
+CREATE PROCEDURE AddBooking(IN BookingID INT, IN CustomerID INT, IN BookingDate DATE, IN TableNumber INT)
+BEGIN
+  INSERT INTO Bookings (BookingID, CustomerID, BookingDate, TableNumber)
+  VALUES (BookingID, CustomerID, BookingDate, TableNumber);
+  SELECT 'New booking added' AS Confirmation;
+END //
+
+CREATE PROCEDURE UpdateBooking(IN BookingID INT, IN BookingDate DATE)
+BEGIN
+  UPDATE Bookings SET Bookings.BookingDate = BookingDate
+  WHERE Bookings.BookingID = BookingID;
+  SELECT CONCAT('Booking ', BookingID, ' updated') AS Confirmation;
+END //
+
+CREATE PROCEDURE CancelBooking(IN BookingID INT)
+BEGIN
+  DELETE FROM Bookings WHERE Bookings.BookingID = BookingID;
+  SELECT CONCAT('Booking ', BookingID, ' cancelled') AS Confirmation;
+END //
+DELIMITER 
